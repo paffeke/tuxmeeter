@@ -15,6 +15,7 @@ from .config import load_config, load_theme, save_config
 from .constants import APP_ID, APP_NAME, LOG_DIR, RUNTIME_DIR
 from .engine import Engine
 from .i18n import tr
+from .midi import hw1_midi_control
 from .pipewire import Linker, VirtualDevices
 from .ui.style import apply_theme
 from .ui.tray import Tray
@@ -189,7 +190,8 @@ def run(argv):
     wake.start(300)
 
     try:
-        code = app.exec()
+        with hw1_midi_control(win.midi_mute_requested.emit, lambda: cfg["inputs"]["HW1"]["mute"]):
+            code = app.exec()
     finally:
         save_config(cfg)
         restart = restart_command(win, argv) if win.restart_requested else None

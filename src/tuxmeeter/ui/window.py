@@ -51,8 +51,11 @@ class DeviceScan(QtCore.QObject):
 
 
 class MainWindow(QtWidgets.QMainWindow):
+    midi_mute_requested = QtCore.Signal()
+
     def __init__(self, cfg, engine, linker, devices=None):
         super().__init__()
+        self.midi_mute_requested.connect(self.toggle_hw1_mute, QtCore.Qt.ConnectionType.QueuedConnection)
         self.cfg, self.engine, self.linker, self.devices = cfg, engine, linker, devices
         self.status_note = ""
         self.restart_requested = False
@@ -182,6 +185,9 @@ class MainWindow(QtWidgets.QMainWindow):
         audio.addAction(self.reload_action)
         audio.addAction(self.channels_action)
         audio.addSeparator()
+        mute_hw1 = audio.addAction(tr("Toggle mute on HW1"), self.toggle_hw1_mute)
+        mute_hw1.setShortcut(QtGui.QKeySequence("Ctrl+M"))
+        mute_hw1.setAutoRepeat(False)
         mute_monitor = mark(audio.addAction(tr("Stop listening on all channels"), self.stop_monitoring),
                             "headphones_off")
         mute_monitor.setShortcut(QtGui.QKeySequence("Ctrl+L"))
@@ -335,6 +341,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.sync_solo()
         self.status_note = tr("Solo is off on all channels")
         self.changed()
+
+    @QtCore.Slot()
+    def toggle_hw1_mute(self):
+        strip = next((strip for strip in self.strips if strip.key == "HW1"), None)
+        if strip is not None and any(name == strip.cfg["device"] for name, _ in self.sources):
+            strip.mute.toggle()
 
     def stop_monitoring(self):
         for strip in self.strips:
